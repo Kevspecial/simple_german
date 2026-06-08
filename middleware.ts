@@ -6,17 +6,15 @@ const isPublicRoute = createRouteMatcher([
   "/sign-up(.*)"
 ]);
 
-export default clerkMiddleware(async (auth, request) => {
+export default clerkMiddleware((auth, request) => {
   if (!isPublicRoute(request)) {
-    await auth.protect();
+    auth().protect();
   }
 });
 
 export const config = {
   matcher: [
-    // Enable the middleware to run before any request, and say hello to the world!
-    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|tas)$).*)',
-    // Always run for API routes
+    '/((?!_next|[^?]*\\.(?:html|css|js(?!on)|otf|ttf|png|jpg|jpeg|svg|gif|webp|webp|pdf)).*)',
     '/(api|trpc)(.*)',
   ],
 };
