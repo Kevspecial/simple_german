@@ -1,3 +1,0 @@
-/home/kelvin/personalprog/simple_german/README.md
-/home/kelvin/personalprog/simple_german/AGENTS.md
-/home/kelvin/personalprog/simple_german/german_learning_ai_instructions.html

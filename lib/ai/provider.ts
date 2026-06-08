@@ -29,3 +29,46 @@ export interface AIProvider {
   chat(messages: Message[], options: ChatOptions): Promise<ChatResponse>;
   streamChat(messages: Message[], options: ChatOptions): Promise<ReadableStream>;
 }
+
+class AIGateway {
+  private static instance: AIGateway;
+  private providers: Map<string, AIProvider> = new Map();
+  private readonly fallbackChain = ["anthropic", "openrouter", "ollama"];
+
+  private constructor() {}
+
+  public static getInstance(): AIGateway {
+    if (!AIGateway.instance) AIGateway.instance = new AIGateway();
+    return AIGateway.instance;
+  }
+
+  public registerProvider(name: string, provider: AIProvider) {
+    this.providers.set(name, provider);
+  }
+
+  public getProvider(name?: string): AIProvider {
+    const providerName = name || process.env.AI_PROVIDER || "anthropic";
+    const provider = this.providers.get(providerName);
+    if (!provider) throw new Error(`AI Provider ${providerName} not registered`);
+    return provider;
+  }
+
+  public async executeWithFallback<T>(action: (p: AIProvider) => Promise<T>): Promise<T> {
+    const primaryName = process.env.AI_PROVIDER || "anthropic";
+    let lastError: Error | null = null;
+
+    for (const name of this.fallbackChain) {
+      try {
+        const provider = this.getProvider(name);
+        return await action(provider);
+      } catch (e) {
+        lastError = e;
+        if (e instanceof AIError && !e.retryable) throw e;
+        console.warn(`Provider ${name} failed, trying next fallback...`);
+      }
+    }
+    throw lastError || new Error("All AI providers failed");
+  }
+}
+
+export const aiGateway = AIGateway.getInstance();
