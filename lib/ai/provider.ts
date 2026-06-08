@@ -1,3 +1,5 @@
+import { AnthropicAdapter } from "./anthropic";
+
 export class AIError extends Error {
   constructor(public message: string, public retryable: boolean = false, public status?: number) {
     super(message);
@@ -72,3 +74,7 @@ class AIGateway {
 }
 
 export const aiGateway = AIGateway.getInstance();
+
+// Register default providers
+aiGateway.registerProvider("anthropic", new AnthropicAdapter());
+
