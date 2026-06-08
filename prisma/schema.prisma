@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Level {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  clerkId       String    @unique
+  email         String    @unique
+  name          String?
+  currentLevel  Level     @default(A1)
+  streakDays    Int       @default(0)
+  lastActiveAt  DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+
+  sessions      LessonSession[]
+  vocabulary    VocabularyItem[]
+  progress      LevelProgress[]
+}
+
+model LevelProgress {
+  id            String   @id @default(cuid())
+  userId        String
+  level         Level
+  lessonsTotal  Int      @default(5)
+  lessonsDone   Int      @default(0)
+  quizScore     Float?
+  unlockedAt    DateTime @default(now())
+  completedAt   DateTime?
+
+  user          User     @relation(fields: [userId], references: [id])
+}
+
+model LessonSession {
+  id            String    @id @default(cuid())
+  userId        String
+  lessonId      String
+  level         Level
+  title         String
+  status        SessionStatus @default(IN_PROGRESS)
+  messages      Json
+  score         Int?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id])
+}
+
+model VocabularyItem {
+  id            String   @id @default(cuid())
+  userId        String
+  german        String
+  english       String
+  article       String?
+  level         Level
+  lessonId      String
+  nextReviewAt  DateTime @default(now())
+  easeFactor    Float    @default(2.5)
+  interval      Int      @default(1)
+  repetitions   Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  user          User     @relation(fields: [userId], references: [id])
+}

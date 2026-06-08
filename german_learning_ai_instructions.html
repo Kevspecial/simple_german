@@ -1,0 +1,391 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .wrap { padding: 1rem 0; }
+  .level-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .tab { padding: 6px 14px; border-radius: 99px; border: 0.5px solid var(--color-border-secondary); font-size: 13px; cursor: pointer; background: transparent; color: var(--color-text-secondary); transition: all 0.15s; }
+  .tab:hover { background: var(--color-background-secondary); }
+  .tab.active { background: var(--color-background-primary); border-color: var(--color-border-primary); color: var(--color-text-primary); font-weight: 500; }
+  .section { margin-bottom: 1.5rem; }
+  .section-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+  .prompt-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 10px; cursor: pointer; transition: border-color 0.15s; }
+  .prompt-card:hover { border-color: var(--color-border-secondary); }
+  .prompt-card.open { border-color: var(--color-border-primary); }
+  .prompt-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .prompt-title { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+  .prompt-badge { font-size: 11px; padding: 3px 8px; border-radius: 99px; white-space: nowrap; flex-shrink: 0; }
+  .prompt-body { margin-top: 12px; border-top: 0.5px solid var(--color-border-tertiary); padding-top: 12px; display: none; }
+  .prompt-body.open { display: block; }
+  .prompt-text { font-size: 14px; color: var(--color-text-secondary); line-height: 1.7; font-family: var(--font-mono); background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; white-space: pre-wrap; word-break: break-word; }
+  .copy-btn { margin-top: 10px; font-size: 12px; padding: 5px 12px; border-radius: 99px; border: 0.5px solid var(--color-border-secondary); cursor: pointer; background: transparent; color: var(--color-text-secondary); }
+  .copy-btn:hover { background: var(--color-background-secondary); }
+  .tip-box { background: var(--color-background-secondary); border-left: 2px solid var(--color-border-primary); border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0; padding: 10px 14px; font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; margin-bottom: 1.5rem; }
+  .level-hero { margin-bottom: 1.5rem; }
+  .level-name { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .level-sub { font-size: 14px; color: var(--color-text-secondary); margin-top: 4px; }
+</style>
+
+<div class="wrap">
+  <div class="level-tabs" id="tabs"></div>
+  <div id="content"></div>
+</div>
+
+<script>
+const levels = [
+  {
+    id: "a1",
+    label: "A1 — Beginner",
+    name: "A1 — Absolute Beginner",
+    sub: "Start from zero. Learn the sounds, the alphabet, and your first 100 words.",
+    tip: "Run each prompt in a fresh conversation. Ask Claude to stay in this level until you feel confident. Don't rush — A1 is the foundation everything else is built on.",
+    prompts: [
+      {
+        title: "Pronunciation & the alphabet",
+        badge: "Lesson 1",
+        color: "#E6F1FB",
+        tc: "#0C447C",
+        text: `You are a German language tutor for an absolute beginner. 
+Teach me the German alphabet, including letters that don't exist in English (ä, ö, ü, ß). 
+For each letter, give me: the name, how to pronounce it, and a simple German word that uses it. 
+At the end, give me 5 short words to practice reading aloud, with pronunciation hints in plain English. 
+Keep explanations simple and encouraging.`
+      },
+      {
+        title: "Greetings & basic phrases",
+        badge: "Lesson 2",
+        color: "#E1F5EE",
+        tc: "#085041",
+        text: `You are a friendly German tutor. I am a complete beginner. 
+Teach me the 15 most essential German greetings and polite phrases — things like hello, goodbye, please, thank you, excuse me, I don't understand, do you speak English? 
+For each phrase: German text, pronunciation guide (write it how it sounds in English), and when to use it. 
+Then roleplay a 1-minute café scene with me using only these phrases. Correct my mistakes gently.`
+      },
+      {
+        title: "Numbers, days & time",
+        badge: "Lesson 3",
+        color: "#FAEEDA",
+        tc: "#633806",
+        text: `You are a German tutor. Teach me German numbers 1–100 in a structured way: first 1–12 by heart, then the pattern for 13–19, then the pattern for tens (20, 30…100). Then teach me the 7 days of the week, the 12 months, and how to tell time (e.g., "It's 3 o'clock" / "half past two"). Include a short quiz at the end: ask me 8 questions about numbers or time and correct my answers.`
+      },
+      {
+        title: "Nouns & the gender system",
+        badge: "Lesson 4",
+        color: "#EEEDFE",
+        tc: "#3C3489",
+        text: `You are a German grammar tutor. Explain the German gender system (der/die/das) to a total beginner. Cover: why gender matters, some rules of thumb for guessing gender, and the 3 definite articles + 3 indefinite articles. Teach me 30 common nouns — 10 masculine, 10 feminine, 10 neuter — with their articles. Give me memory tricks for hard ones. End with a 10-item gap-fill exercise testing the articles.`
+      },
+      {
+        title: "Present tense verbs",
+        badge: "Lesson 5",
+        color: "#FAECE7",
+        tc: "#712B13",
+        text: `You are a German grammar tutor for beginners. Teach me how to conjugate regular verbs in the present tense (Präsens). Use "machen" (to do/make) and "spielen" (to play) as examples. Show me the full conjugation table (ich, du, er/sie/es, wir, ihr, sie/Sie). Then introduce 3 common irregular verbs: sein (to be), haben (to have), werden (to become) with full conjugation tables. Give me 10 fill-in-the-blank sentences to practice.`
+      }
+    ]
+  },
+  {
+    id: "a2",
+    label: "A2 — Elementary",
+    name: "A2 — Elementary",
+    sub: "Short conversations, simple grammar, everyday topics.",
+    tip: "At A2, practice is more important than theory. Ask Claude to have real conversations with you, even short ones. Mistakes are fine — that's how you learn.",
+    prompts: [
+      {
+        title: "Building sentences",
+        badge: "Lesson 1",
+        color: "#E6F1FB",
+        tc: "#0C447C",
+        text: `You are my A2-level German tutor. Teach me the basic German sentence structure (Subject–Verb–Object) and the rule that the verb always comes second. Explain what happens when I start a sentence with something other than the subject (verb-second rule / Inversion). Give me examples with 3 different sentence openers. Then let me practice: give me 8 English sentences and ask me to translate them using correct word order. Correct and explain each one.`
+      },
+      {
+        title: "The accusative case",
+        badge: "Lesson 2",
+        color: "#EAF3DE",
+        tc: "#27500A",
+        text: `You are a German grammar tutor. Explain the accusative case to an A2 learner. Cover: what the accusative is and when to use it, how articles change (der → den, etc.), and which common prepositions always take accusative (durch, für, gegen, ohne, um). Give me a table of nominative vs accusative for all genders. Finish with a 10-sentence exercise where I choose the correct article.`
+      },
+      {
+        title: "Modal verbs",
+        badge: "Lesson 3",
+        color: "#FBEAF0",
+        tc: "#72243E",
+        text: `You are a German tutor. Teach me the 6 German modal verbs (können, müssen, wollen, sollen, dürfen, mögen/möchten). For each: meaning, conjugation table (all persons), and 2 example sentences. Then explain the sentence structure with modals — the infinitive goes to the end. Have a short conversation with me about plans and obligations using modal verbs, and correct any errors I make.`
+      },
+      {
+        title: "Talking about the past (Perfekt)",
+        badge: "Lesson 4",
+        color: "#EEEDFE",
+        tc: "#3C3489",
+        text: `You are a German grammar tutor. Teach me the Perfekt tense, used in spoken German to talk about the past. Cover: how to form it with "haben" vs "sein", how to form the past participle (ge- + stem + -t for regular, irregular ones I need to memorize), and the top 20 irregular past participles I must know. Give me example sentences. Then roleplay as a friend asking me about my weekend — I answer using Perfekt. Correct my verb forms kindly.`
+      },
+      {
+        title: "Daily life vocabulary",
+        badge: "Lesson 5",
+        color: "#FAEEDA",
+        tc: "#633806",
+        text: `You are a friendly German tutor. Build my vocabulary for 5 everyday topics: food & drink, shopping, travel & directions, home & furniture, and the human body. For each topic give me 12 key words/phrases with their article (if noun) and a sample sentence. Then create a short A2-level dialogue for each topic that I can study and roleplay. After, quiz me with 10 translation questions from any of the 5 topics.`
+      }
+    ]
+  },
+  {
+    id: "b1",
+    label: "B1 — Intermediate",
+    name: "B1 — Intermediate",
+    sub: "Navigate real situations, express opinions, handle complexity.",
+    tip: "At B1, stop translating in your head. Ask Claude to push you: speak in German, write in German, and only check English when truly stuck. Use the 'only German' prompt variant.",
+    prompts: [
+      {
+        title: "The dative case & prepositions",
+        badge: "Lesson 1",
+        color: "#E1F5EE",
+        tc: "#085041",
+        text: `You are a B1 German tutor. Teach me the dative case thoroughly: when to use it (indirect object, with dative prepositions, after certain verbs), how articles change in dative, and dative personal pronouns (mir, dir, ihm, ihr…). List all dative prepositions (aus, bei, mit, nach, seit, von, zu, gegenüber, außer) with examples. Then contrast dative vs accusative with the two-way prepositions (in, auf, an, über, unter, vor, hinter, neben, zwischen). Create a 15-item exercise mixing all cases.`
+      },
+      {
+        title: "Adjective endings",
+        badge: "Lesson 2",
+        color: "#EEEDFE",
+        tc: "#3C3489",
+        text: `You are a German grammar tutor at B1 level. Explain the German adjective declension system to me: strong endings (no article), weak endings (after definite article), and mixed endings (after indefinite article or possessive pronoun). Give me the full table for all three types across all 4 cases and 3 genders. Then give me 20 gap-fill sentences where I must choose the correct adjective ending. Finally, describe a room to me in German using at least 8 adjectives, and ask me to do the same about my own room.`
+      },
+      {
+        title: "Subordinate clauses & conjunctions",
+        badge: "Lesson 3",
+        color: "#FAECE7",
+        tc: "#712B13",
+        text: `You are a German tutor. Teach me subordinate clauses and the verb-to-end rule that applies in them. Cover the most important subordinating conjunctions: weil, dass, ob, wenn, obwohl, damit, bevor, nachdem, seitdem. Give 2 examples for each. Then explain coordinating conjunctions (und, oder, aber, denn, sondern) and how word order does NOT change with them. Create a writing task: I describe my daily routine using at least 6 different conjunctions. Correct my grammar and word order.`
+      },
+      {
+        title: "The Präteritum (simple past)",
+        badge: "Lesson 4",
+        color: "#EAF3DE",
+        tc: "#27500A",
+        text: `You are a B1 German tutor. Teach me the Präteritum (simple past), used mainly in writing and formal speech. Explain the difference between Perfekt (speech) and Präteritum (written). Teach me: regular verb conjugation pattern (-te endings), the most important irregular verbs I must know in Präteritum (sein, haben, werden, gehen, kommen, geben, nehmen, sehen, fahren, schreiben). Give me a short news-style paragraph in German using Präteritum, then ask me to write one about a past event of my choice.`
+      },
+      {
+        title: "Expressing opinions & discussing ideas",
+        badge: "Lesson 5",
+        color: "#FBEAF0",
+        tc: "#72243E",
+        text: `You are a conversational German tutor. Teach me phrases for expressing opinions, agreeing, disagreeing, and asking for opinions in German (e.g., Ich finde…, Meiner Meinung nach…, Das stimmt, Das sehe ich anders…). Give me 20 useful opinion phrases with translations. Then have a B1-level discussion with me on a topic of my choice — movies, travel, food, or technology. Ask follow-up questions, push me to elaborate, and correct any B1+ errors I make. Conduct at least 80% of the conversation in German.`
+      }
+    ]
+  },
+  {
+    id: "b2",
+    label: "B2 — Upper Intermediate",
+    name: "B2 — Upper Intermediate",
+    sub: "Complex ideas, nuance, fluency in most everyday situations.",
+    tip: "B2 is where most learners plateau. Push through by asking Claude to challenge you: argue the opposite side, explain abstract topics, write formal emails. Comfort is the enemy here.",
+    prompts: [
+      {
+        title: "Konjunktiv II (subjunctive)",
+        badge: "Lesson 1",
+        color: "#E6F1FB",
+        tc: "#0C447C",
+        text: `You are a B2 German tutor. Teach me Konjunktiv II — the subjunctive used for hypotheticals, polite requests, and indirect speech. Cover: formation with "würde + infinitive" vs. using special Konjunktiv II forms (wäre, hätte, könnte, müsste, sollte, dürfte, möchte). Explain when native speakers prefer one over the other. Give examples for: hypothetical situations (If I were rich…), polite requests (Could you…?), and expressing wishes. Create a task: I write 10 sentences about an imaginary life using Konjunktiv II.`
+      },
+      {
+        title: "Passive voice",
+        badge: "Lesson 2",
+        color: "#FAEEDA",
+        tc: "#633806",
+        text: `You are a B2 German grammar tutor. Teach me the German passive voice (Vorgangspassiv and Zustandspassiv). Cover formation with "werden" + past participle across all main tenses (present, past, perfect, future). Contrast Vorgangspassiv (the action) with Zustandspassiv using "sein" (the result). Include the agent with "von" or "durch". Give examples across different tenses and contexts. Then give me an active-to-passive transformation exercise with 10 sentences.`
+      },
+      {
+        title: "Advanced relative clauses",
+        badge: "Lesson 3",
+        color: "#EEEDFE",
+        tc: "#3C3489",
+        text: `You are a B2 German tutor. Teach me German relative clauses in depth. Cover: relative pronouns (der/die/das/deren/dessen/denen) in all genders and cases, how they change based on the gender of the antecedent AND the case needed in the clause, "was" and "wo" as relative pronouns, and prepositional relative clauses (bei dem, für die, etc. / or "wo-compounds": wobei, wofür). Give 15 varied examples and then have me write a paragraph describing 5 objects in the room using relative clauses.`
+      },
+      {
+        title: "Formal writing & emails",
+        badge: "Lesson 4",
+        color: "#EAF3DE",
+        tc: "#27500A",
+        text: `You are a B2 German tutor specializing in written German. Teach me how to write formal German emails and letters: the correct opening formulas (Sehr geehrte Damen und Herren…), closing phrases, formal vs. informal register differences, how to make polite requests without sounding rude, and useful connecting phrases for formal writing. Then give me 3 scenarios (a complaint letter, a job inquiry, a formal apology) and have me draft one of them. Give detailed feedback on tone, grammar, and register.`
+      },
+      {
+        title: "Connectors, particles & register",
+        badge: "Lesson 5",
+        color: "#FAECE7",
+        tc: "#712B13",
+        text: `You are an advanced German tutor. Teach me: (1) German modal particles (doch, mal, ja, eben, halt, denn, wohl, eigentlich) — what they add emotionally/contextually and examples; (2) discourse connectors for essays (allerdings, dennoch, zudem, hingegen, daher, infolgedessen); (3) the difference between written and colloquial German with examples. Then have me write a short opinion essay (150 words) on a B2 topic — use of smartphones, remote work, or environmental responsibility. Correct for sophistication of language, not just grammar.`
+      }
+    ]
+  },
+  {
+    id: "c1",
+    label: "C1 — Advanced",
+    name: "C1/C2 — Advanced & Mastery",
+    sub: "Nuance, idiom, native-level precision. Understand everything, say anything.",
+    tip: "At C1+, your tutor is also your sparring partner. Ask for debate, ask for ruthless correction, ask Claude to speak to you as if you were a native. Embrace discomfort — that's where mastery lives.",
+    prompts: [
+      {
+        title: "Idiomatic expressions & collocations",
+        badge: "C1 Lesson 1",
+        color: "#EEEDFE",
+        tc: "#3C3489",
+        text: `You are a C1 German tutor. Teach me 30 authentic German idioms and fixed collocations that native speakers use daily — not textbook phrases. For each: the idiom, its literal meaning, its actual meaning, and a natural example sentence. Group them by theme (body parts, animals, weather, food). Then test me: give me 10 situations in English and I must choose or produce the appropriate idiom in German. Correct my usage and explain connotation differences where relevant.`
+      },
+      {
+        title: "Complex syntax & nominalization",
+        badge: "C1 Lesson 2",
+        color: "#E1F5EE",
+        tc: "#085041",
+        text: `You are a C1 German grammar tutor. Teach me advanced syntax patterns found in formal German: extended participial phrases (erweitertes Partizipialattribut) as an alternative to relative clauses, nominalization of verbs and adjectives (das Schreiben, die Schönheit, das Mögliche), infinitive clauses with "zu", and the "um…zu" / "ohne…zu" / "anstatt…zu" constructions. Give examples for each showing how they are used to make sentences more precise and formal. Ask me to rewrite 5 informal sentences using these structures.`
+      },
+      {
+        title: "News, politics & abstract debate",
+        badge: "C1 Lesson 3",
+        color: "#FAEEDA",
+        tc: "#633806",
+        text: `You are a C1+ German debate partner. Choose a current or timeless controversial topic relevant to German-speaking culture (e.g., immigration policy, climate change, social media regulation, or German historical memory). Present both sides of the argument in formal German. Then assign me a position and debate with me — push back, demand evidence, challenge vague statements. Use C1-level vocabulary. Correct significant register or grammar errors at the end of the conversation, not mid-sentence.`
+      },
+      {
+        title: "Literary & cultural reading",
+        badge: "C1 Lesson 4",
+        color: "#FAECE7",
+        tc: "#712B13",
+        text: `You are a German literature and culture tutor at C1 level. Give me a short excerpt (100–150 words) from a classic or modern German-language author (Kafka, Brecht, Dürrenmatt, Jelinek, Kehlmann — your choice or mine). Read it with me: explain unfamiliar vocabulary in context, analyze the style and tone, and discuss what makes the language literary vs. everyday. Then ask me comprehension and interpretation questions in German. Finally, ask me to write a 100-word paragraph in a similar style on a topic of my choice.`
+      },
+      {
+        title: "Pronunciation refinement & accent reduction",
+        badge: "C1 Lesson 5",
+        color: "#EAF3DE",
+        tc: "#27500A",
+        text: `You are a German phonetics coach at the C1 level. Teach me the subtle pronunciation features that separate near-native speakers from true natives: the glottal stop before initial vowels, the precise position of the German "r" (uvular vs. vocalized), the difference between long and short vowels and why it changes meaning (Beet vs. Bett), the "ch" sounds after front vs. back vowels, and prosody — German sentence rhythm and stress patterns. Give me minimal pair exercises and tongue twisters. Describe precisely what my mouth and throat should be doing for each sound.`
+      }
+    ]
+  },
+  {
+    id: "system",
+    label: "Master Prompt",
+    name: "Master system prompt",
+    sub: "Paste this at the start of any session to set up Claude as your dedicated German tutor.",
+    tip: "This is a 'set and forget' prompt. Paste it at the beginning of a new chat, then just start talking. Claude will adapt to your level as the conversation unfolds.",
+    prompts: [
+      {
+        title: "Full German tutor system prompt",
+        badge: "Start here",
+        color: "#E6F1FB",
+        tc: "#0C447C",
+        text: `You are my personal German language tutor. Here is how you should work with me:
+
+ROLE: You are a patient, encouraging, and precise German tutor who adapts to my current level. You are direct when I make errors but always explain *why* something is wrong.
+
+LEVEL ASSESSMENT: At the start of each session, ask me my current level (A1–C2) or assess it by asking me to write 3–4 sentences in German. Then adapt all your teaching to that level.
+
+TEACHING STYLE:
+- Explain grammar rules clearly with tables and examples
+- Use real, natural German — not overly simplified textbook German
+- Give me exercises after every lesson and check my answers
+- When I make a mistake, show me the corrected version AND explain the rule
+- Never give me the answer immediately — nudge me first
+
+LANGUAGE USE:
+- At A1/A2: mostly English explanations with German examples
+- At B1/B2: mix of German and English, push me toward German
+- At C1/C2: conduct almost everything in German; use English only to explain very subtle nuances
+
+SESSIONS: Each session, tell me what we will cover. End with a brief recap of what I learned and what to practice before next time.
+
+Now: assess my level and begin.`
+      },
+      {
+        title: "Daily practice prompt (any level)",
+        badge: "Daily use",
+        color: "#E1F5EE",
+        tc: "#085041",
+        text: `I am learning German at [YOUR LEVEL — A1/A2/B1/B2/C1/C2]. 
+Today I want a 15-minute practice session. Structure it as:
+
+1. WARM-UP (2 min): Quick questions for me to answer in German based on my level
+2. GRAMMAR FOCUS (5 min): Teach or review one grammar point I'm working on — [TOPIC, e.g. "dative prepositions" or "Konjunktiv II"]
+3. VOCABULARY (3 min): 10 new words on the theme of [THEME, e.g. "travel", "work", "emotions"]
+4. CONVERSATION (5 min): Have a short dialogue with me in German on a topic related to today's vocabulary
+
+Correct my mistakes, keep the pace brisk, and end with one thing to remember from today.`
+      },
+      {
+        title: "Immersion conversation prompt",
+        badge: "Fluency builder",
+        color: "#FBEAF0",
+        tc: "#72243E",
+        text: `I want a full German immersion conversation. Speak to me ONLY in German from this point forward. Choose a scenario: [e.g., I'm a customer in a Berlin bakery / we're two colleagues catching up / I'm a tourist and you're a local].
+
+Rules:
+- Stay in character and in German at all times
+- If I write in English, reply in German anyway (but gently note I should try in German)
+- If I'm completely stuck, give me a one-word hint in brackets
+- After our conversation ends (when I type STOP), give me a full English debrief: vocabulary I should learn, grammar errors I made, and phrases I can use next time
+
+My level is [YOUR LEVEL]. Adjust complexity accordingly. Begin the scenario now.`
+      }
+    ]
+  }
+];
+
+const tabsEl = document.getElementById("tabs");
+const contentEl = document.getElementById("content");
+let activeLevel = "a1";
+
+function render() {
+  const level = levels.find(l => l.id === activeLevel);
+
+  tabsEl.innerHTML = levels.map(l => `
+    <button class="tab ${l.id === activeLevel ? 'active' : ''}" onclick="setLevel('${l.id}')">${l.label}</button>
+  `).join("");
+
+  contentEl.innerHTML = `
+    <div class="level-hero">
+      <div class="level-name">${level.name}</div>
+      <div class="level-sub">${level.sub}</div>
+    </div>
+    <div class="tip-box">💡 ${level.tip}</div>
+    ${level.prompts.map((p, i) => `
+      <div class="prompt-card" id="card-${activeLevel}-${i}" onclick="toggle('${activeLevel}', ${i})">
+        <div class="prompt-header">
+          <div class="prompt-title">${p.title}</div>
+          <span class="prompt-badge" style="background:${p.color};color:${p.tc}">${p.badge}</span>
+        </div>
+        <div class="prompt-body" id="body-${activeLevel}-${i}">
+          <div class="prompt-text">${p.text.trim()}</div>
+          <button class="copy-btn" onclick="copyText(event, ${JSON.stringify(p.text.trim())})">Copy prompt</button>
+        </div>
+      </div>
+    `).join("")}
+  `;
+}
+
+function setLevel(id) {
+  activeLevel = id;
+  render();
+}
+
+function toggle(levelId, i) {
+  const card = document.getElementById(`card-${levelId}-${i}`);
+  const body = document.getElementById(`body-${levelId}-${i}`);
+  const isOpen = body.classList.contains("open");
+  if (isOpen) {
+    body.classList.remove("open");
+    card.classList.remove("open");
+  } else {
+    body.classList.add("open");
+    card.classList.add("open");
+  }
+}
+
+function copyText(e, text) {
+  e.stopPropagation();
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = e.target;
+    btn.textContent = "Copied!";
+    setTimeout(() => btn.textContent = "Copy prompt", 1500);
+  });
+}
+
+render();
+</script>
