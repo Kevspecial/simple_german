@@ -1,14 +1,43 @@
-import { AIProvider, AIResponse, Message } from "./provider";
+import { AIProvider, Message, ChatOptions, ChatResponse, AIError } from "./provider";
 
 export class OpenRouterAdapter implements AIProvider {
   name = "openrouter";
-  private apiKey: string;
+  private apiKey = process.env.OPENROUTER_API_KEY;
 
-  constructor() {
-    this.apiKey = process.env.OPENROUTER_API_KEY || "";
+  async chat(messages: Message[], options: ChatOptions): Promise<ChatResponse> {
+    try {
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${this.apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: options.model || "anthropic/claude-3.5-sonnet",
+          messages: messages.map(m => ({ role: m.role, content: m.content })),
+          temperature: options.temperature ?? 0.7,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new AIError(`OpenRouter error: ${response.statusText}`, response.status >= 500 || response.status === 429, response.status);
+      }
+
+      const data = await response.json();
+      return {
+        content: data.choices[0].message.content,
+        usage: { 
+          promptTokens: data.usage?.prompt_tokens || 0, 
+          completionTokens: data.usage?.completion_tokens || 0 
+        }
+      };
+    } catch (e: any) {
+      if (e instanceof AIError) throw e;
+      throw new AIError(e.message, true);
+    }
   }
 
-  async chat(messages: Message[]): Promise<AIResponse> {
+  async streamChat(messages: Message[], options: ChatOptions): Promise<ReadableStream> {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -16,61 +45,13 @@ export class OpenRouterAdapter implements AIProvider {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL || "anthropic/claude-3.5-sonnet",
-        messages: messages,
-      }),
-    });
-
-    const data = await response.json();
-    return {
-      text: data.choices[0].message.content,
-      usage: {
-        promptTokens: data.usage?.prompt_tokens,
-        completionTokens: data.usage?.completion_tokens,
-      },
-    };
-  }
-
-  async streamChat(messages: Message[]): Promise<AsyncIterable<string>> {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${this.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL || "anthropic/claude-3.5-sonnet",
-        messages: messages,
+        model: options.model || "anthropic/claude-3.5-sonnet",
+        messages: messages.map(m => ({ role: m.role, content: m.content })),
         stream: true,
       }),
     });
 
-    return (async function* () {
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      if (!reader) return;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split("\n");
-        
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            const dataStr = line.slice(6);
-            if (dataStr === "[DONE]") return;
-            try {
-              const data = JSON.parse(dataStr);
-              const content = data.choices[0]?.delta?.content;
-              if (content) yield content;
-            } catch (e) {
-              // Skip partial JSON
-            }
-          }
-        }
-      }
-    })();
+    if (!response.ok) throw new Error(`OpenRouter stream failed: ${response.status}`);
+    return response.body as ReadableStream;
   }
 }

@@ -1,6 +1,9 @@
 import { AnthropicAdapter } from "./anthropic";
+import { OpenRouterAdapter } from "./openrouter";
+import { OllamaAdapter } from "./ollama";
 
 export class AIError extends Error {
+// ...
   constructor(public message: string, public retryable: boolean = false, public status?: number) {
     super(message);
     this.name = "AIError";
@@ -77,4 +80,6 @@ export const aiGateway = AIGateway.getInstance();
 
 // Register default providers
 aiGateway.registerProvider("anthropic", new AnthropicAdapter());
+aiGateway.registerProvider("openrouter", new OpenRouterAdapter());
+aiGateway.registerProvider("ollama", new OllamaAdapter());
 

@@ -1,68 +1,48 @@
-import { AIProvider, AIResponse, Message } from "./provider";
+import { AIProvider, Message, ChatOptions, ChatResponse, AIError } from "./provider";
 
 export class OllamaAdapter implements AIProvider {
   name = "ollama";
-  private baseUrl: string;
+  private baseUrl = process.env.OLLAMA_BASE_URL || "http://localhost:11434";
 
-  constructor() {
-    this.baseUrl = process.env.OLLAMA_BASE_URL || "http://localhost:11434";
+  async chat(messages: Message[], options: ChatOptions): Promise<ChatResponse> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: options.model || "llama3",
+          messages: messages,
+          stream: false,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new AIError(`Ollama error: ${response.statusText}`, true, response.status);
+      }
+
+      const data = await response.json();
+      return {
+        content: data.message.content,
+        usage: { promptTokens: 0, completionTokens: 0 } // Ollama partial support for usage
+      };
+    } catch (e: any) {
+      if (e instanceof AIError) throw e;
+      throw new AIError(e.message, true);
+    }
   }
 
-  async chat(messages: Message[]): Promise<AIResponse> {
+  async streamChat(messages: Message[], options: ChatOptions): Promise<ReadableStream> {
     const response = await fetch(`${this.baseUrl}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: process.env.OLLAMA_MODEL || "llama3",
-        messages: messages,
-        stream: false,
-      }),
-    });
-
-    const data = await response.json();
-    return {
-      text: data.message.content,
-      usage: {
-        promptTokens: data.prompt_eval_count,
-        completionTokens: data.eval_count,
-      },
-    };
-  }
-
-  async streamChat(messages: Message[]): Promise<AsyncIterable<string>> {
-    const response = await fetch(`${this.baseUrl}/api/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: process.env.OLLAMA_MODEL || "llama3",
+        model: options.model || "llama3",
         messages: messages,
         stream: true,
       }),
     });
 
-    return (async function* () {
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      if (!reader) return;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split("\n");
-        
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          try {
-            const data = JSON.parse(line);
-            if (data.message?.content) yield data.message.content;
-            if (data.done) return;
-          } catch (e) {
-            // Skip partial JSON
-          }
-        }
-      }
-    })();
+    if (!response.ok) throw new Error(`Ollama stream failed: ${response.status}`);
+    return response.body as ReadableStream;
   }
 }
