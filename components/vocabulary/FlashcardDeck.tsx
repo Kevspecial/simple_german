@@ -36,7 +36,7 @@ export const FlashcardDeck = ({ items, onRate }: {
             style={{ width: `${((currentIndex + 1) / items.length) * 100}%` }}
           />
         </div>
-      </div-div>
+       </div>
       
       <VocabCard item={currentItem} onRate={handleRate} />
     </div>

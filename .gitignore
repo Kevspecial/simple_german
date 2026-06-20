@@ -10,6 +10,10 @@ docs/
 # Wait, migrations usually ARE committed. I'll remove this from the list.
 # Let's refine.
 
+
+# Tool output (graphify knowledge-graph cache)
+graphify-out/
+
 # Env
 .env
 .env.local

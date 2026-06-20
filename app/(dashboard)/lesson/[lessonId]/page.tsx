@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useEffect, useState } from "react";
 import { ChatWindow } from "@/components/chat/ChatWindow";
 import { LESSONS } from "@/lib/prompts";

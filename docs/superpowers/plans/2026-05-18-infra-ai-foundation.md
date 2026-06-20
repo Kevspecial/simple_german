@@ -30,11 +30,11 @@
 
 ### Task 1: Database Schema & Initial Migration
 **Files:** `prisma/schema.prisma`, `lib/db.ts`
-- [ ] **Step 1: Define the schema in `prisma/schema.prisma`** (Insert the models from AGENTS.md).
-- [ ] **Step 2: Create Prisma client singleton in `lib/db.ts`**.
-- [ ] **Step 3: Run initial migration**.
+- [x] **Step 1: Define the schema in `prisma/schema.prisma`** (Insert the models from AGENTS.md).
+- [x] **Step 2: Create Prisma client singleton in `lib/db.ts`**.
+- [x] **Step 3: Run initial migration**.
   Run: `npx prisma migrate dev --name init`
-- [ ] **Step 4: Commit**.
+- [x] **Step 4: Commit**.
 
 ### Task 2: Authentication Setup (Clerk)
 **Files:** `middleware.ts`, `.env.local`

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { FlashcardDeck } from "@/components/vocabulary/FlashcardDeck";
 
-export default function FlashcardSession({ items: initialItems }: { items: any[] }) {
+export default function FlashcardSession({ initialItems }: { initialItems: any[] }) {
   const [items, setItems] = useState(initialItems);
 
   const handleRate = async (id: string, rating: number) => {
